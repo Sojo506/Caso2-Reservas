@@ -12,3 +12,9 @@
 - **Qué podría haber pasado:** Cualquier estudiante autenticado podía entrar directamente a /Admin/Reservas y ver todas las reservas del sistema.
 - **Corrección:** Se agregó [Authorize(Roles = nameof(RolUsuario.Admin))] a AdminController.
 
+### 3. IDOR en Detalle y Cancelar de reservas
+- **Dónde:** Reservas.Web/Controllers/ReservasController.cs (líneas 56-68) y Reservas.Flujo/ServicioReservas.cs (líneas 18-26)
+- **Qué estaba mal:** Detalle y Cancelar no verificaban si la reserva pertenecía al usuario autenticado ni si era administrador; además Detalle accedía directo al repositorio sin manejar ids inexistentes.
+- **Qué podría haber pasado:** Cualquier estudiante podía consultar o cancelar reservas de otros usuarios cambiando el id en la petición, o provocar un error 500 con un id inexistente.
+- **Corrección:** Se actualizaron `Obtener` y `Cancelar` en `IServicioReservas` y `ServicioReservas` para validar propietario o rol `Admin` (lanzando `AccesoDenegadoException`), y en `ReservasController` se manejan `NoEncontradoException` (`NotFound`) y `AccesoDenegadoException` (`Forbid`).
+
