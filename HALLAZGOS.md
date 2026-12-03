@@ -30,3 +30,9 @@
 - **Qué podría haber pasado:** Un atacante podía construir un enlace de phishing con una URL externa en ReturnUrl para redirigir a la víctima a un sitio malicioso después de iniciar sesión.
 - **Corrección:** Se validó con `Url.IsLocalUrl(vm.ReturnUrl)` y se reemplazó `Redirect` por `LocalRedirect`.
 
+### 6. Falta de protección Anti-CSRF en peticiones POST
+- **Dónde:** Reservas.Web/Program.cs (línea 9) y controladores con acciones POST (CuentaController y ReservasController)
+- **Qué estaba mal:** Ninguna acción POST validaba el token antiforgery, ni existía un filtro global de validación.
+- **Qué podría haber pasado:** Un sitio externo malicioso podía forzar a un usuario autenticado a crear o cancelar reservas, o cerrar sesión, mediante ataques CSRF.
+- **Corrección:** Se registró globalmente `AutoValidateAntiforgeryTokenAttribute` en `AddControllersWithViews(...)` en `Program.cs`.
+
