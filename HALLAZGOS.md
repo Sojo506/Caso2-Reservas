@@ -18,3 +18,9 @@
 - **Qué podría haber pasado:** Cualquier estudiante podía consultar o cancelar reservas de otros usuarios cambiando el id en la petición, o provocar un error 500 con un id inexistente.
 - **Corrección:** Se actualizaron `Obtener` y `Cancelar` en `IServicioReservas` y `ServicioReservas` para validar propietario o rol `Admin` (lanzando `AccesoDenegadoException`), y en `ReservasController` se manejan `NoEncontradoException` (`NotFound`) y `AccesoDenegadoException` (`Forbid`).
 
+### 4. Overposting, falta de ModelState.IsValid y violación de capas en Crear
+- **Dónde:** Reservas.Web/Controllers/ReservasController.cs (líneas 9-54) y Reservas.Web/Views/Reservas/Crear.cshtml (línea 1)
+- **Qué estaba mal:** El POST Crear recibía la entidad Reserva directamente sin validar ModelState, aceptaba UsuarioCorreo desde el formulario si no venía vacío, e inyectaba repositorios de Datos en el controlador saltándose la capa Flujo.
+- **Qué podría haber pasado:** Un atacante podía crear reservas a nombre de otros usuarios o con estado/datos inválidos, además de romper la arquitectura en 4 capas.
+- **Corrección:** Se agregó `Crear(NuevaReservaDto, string)` a `IServicioReservas` y `ServicioReservas` asignando siempre el propietario desde la sesión y `Estado = EstadoReserva.Confirmada`; `ReservasController` y `Crear.cshtml` ahora usan `NuevaReservaVm`, validan `ModelState.IsValid` y solo dependen de `IServicioReservas`.
+

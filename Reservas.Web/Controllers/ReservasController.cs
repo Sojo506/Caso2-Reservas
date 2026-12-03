@@ -7,48 +7,40 @@ namespace Reservas.Web.Controllers;
 public class ReservasController : Controller
 {
     private readonly IServicioReservas _servicio;
-    private readonly IRepositorioReservas _repoReservas;
-    private readonly IRepositorioSalas _repoSalas;
 
-    public ReservasController(IServicioReservas servicio, IRepositorioReservas repoReservas, IRepositorioSalas repoSalas)
-    {
-        _servicio = servicio;
-        _repoReservas = repoReservas;
-        _repoSalas = repoSalas;
-    }
+    public ReservasController(IServicioReservas servicio) => _servicio = servicio;
 
     public IActionResult Index() => View(Mapear(_servicio.MisReservas(User.Identity!.Name!)));
 
     [HttpGet]
     public IActionResult Crear(int? salaId)
     {
-        ViewBag.Salas = _repoSalas.ObtenerTodas().Where(s => s.Activa).ToList();
+        ViewBag.Salas = _servicio.ListarSalas().Where(s => s.Activa).ToList();
         var inicio = DateTime.Now.AddDays(1).Date.AddHours(9);
-        return View(new Reserva { SalaId = salaId ?? 0, Inicio = inicio, Fin = inicio.AddHours(1) });
+        return View(new NuevaReservaVm { SalaId = salaId ?? 0, Inicio = inicio, Fin = inicio.AddHours(1) });
     }
 
     [HttpPost]
-    public IActionResult Crear(Reserva reserva)
+    public IActionResult Crear(NuevaReservaVm vm)
     {
-        // Si el formulario no trae el usuario, se toma el de la sesión.
-        if (string.IsNullOrEmpty(reserva.UsuarioCorreo))
-            reserva.UsuarioCorreo = User.Identity!.Name!;
-
-        // ¿La sala ya está ocupada a la hora de inicio?
-        var ocupada = _repoReservas.ObtenerTodas().Any(r =>
-            r.SalaId == reserva.SalaId
-            && r.Estado == EstadoReserva.Confirmada
-            && reserva.Inicio >= r.Inicio
-            && reserva.Inicio < r.Fin);
-
-        if (ocupada)
+        if (!ModelState.IsValid)
         {
-            ModelState.AddModelError(string.Empty, "La sala ya está reservada en ese horario.");
-            ViewBag.Salas = _repoSalas.ObtenerTodas().Where(s => s.Activa).ToList();
-            return View(reserva);
+            ViewBag.Salas = _servicio.ListarSalas().Where(s => s.Activa).ToList();
+            return View(vm);
         }
 
-        _repoReservas.Agregar(reserva);
+        try
+        {
+            var dto = new NuevaReservaDto(vm.SalaId, vm.Inicio!.Value, vm.Fin!.Value, vm.Motivo);
+            _servicio.Crear(dto, User.Identity!.Name!);
+        }
+        catch (ReglaNegocioException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            ViewBag.Salas = _servicio.ListarSalas().Where(s => s.Activa).ToList();
+            return View(vm);
+        }
+
         TempData["Exito"] = "Reserva creada.";
         return RedirectToAction(nameof(Index));
     }
@@ -89,13 +81,15 @@ public class ReservasController : Controller
         }
     }
 
-    private ReservaVm MapearUna(Reserva r)
+    private ReservaVm MapearUna(Reserva r, IReadOnlyDictionary<int, string>? salas = null)
     {
-        var sala = _repoSalas.ObtenerPorId(r.SalaId);
+        var salaNombre = salas is not null
+            ? salas.GetValueOrDefault(r.SalaId, "Sala desconocida")
+            : _servicio.ListarSalas().FirstOrDefault(s => s.Id == r.SalaId)?.Nombre ?? "Sala desconocida";
         return new ReservaVm
         {
             Id = r.Id,
-            SalaNombre = sala?.Nombre ?? "Sala desconocida",
+            SalaNombre = salaNombre,
             UsuarioCorreo = r.UsuarioCorreo,
             Inicio = r.Inicio,
             Fin = r.Fin,
@@ -104,5 +98,9 @@ public class ReservasController : Controller
         };
     }
 
-    private List<ReservaVm> Mapear(IEnumerable<Reserva> reservas) => reservas.Select(MapearUna).ToList();
+    private List<ReservaVm> Mapear(IEnumerable<Reserva> reservas)
+    {
+        var salas = _servicio.ListarSalas().ToDictionary(s => s.Id, s => s.Nombre);
+        return reservas.Select(r => MapearUna(r, salas)).ToList();
+    }
 }
