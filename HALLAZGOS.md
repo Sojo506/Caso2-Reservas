@@ -36,3 +36,9 @@
 - **Qué podría haber pasado:** Un sitio externo malicioso podía forzar a un usuario autenticado a crear o cancelar reservas, o cerrar sesión, mediante ataques CSRF.
 - **Corrección:** Se registró globalmente `AutoValidateAntiforgeryTokenAttribute` en `AddControllersWithViews(...)` en `Program.cs`.
 
+### 7. Contraseñas registradas en texto plano en los logs
+- **Dónde:** Reservas.Web/Controllers/CuentaController.cs (línea 32)
+- **Qué estaba mal:** Al intentar iniciar sesión se escribía la contraseña del usuario en texto plano en los logs de la aplicación.
+- **Qué podría haber pasado:** Cualquier persona o sistema con acceso a la consola, archivos de log o herramientas de monitoreo obtendría las credenciales reales de los usuarios.
+- **Corrección:** Se eliminó el parámetro `{Clave}` del mensaje de `_logger.LogInformation(...)`, registrando únicamente el correo del intento.
+
