@@ -30,10 +30,15 @@ var app = builder.Build();
 // Usuarios de demostración
 using (var alcance = app.Services.CreateScope())
 {
+    var claveAdmin = app.Configuration["Semilla:ClaveAdmin"];
+    var claveEstudiante = app.Configuration["Semilla:ClaveEstudiante"];
+    if (string.IsNullOrWhiteSpace(claveAdmin) || string.IsNullOrWhiteSpace(claveEstudiante))
+        throw new InvalidOperationException("Faltan las claves de demostración en configuración (Semilla:ClaveAdmin y Semilla:ClaveEstudiante). Configúrelas mediante User Secrets o variables de entorno.");
+
     var cuentas = alcance.ServiceProvider.GetRequiredService<IServicioCuentas>();
-    cuentas.Registrar("admin@reservas.local", "Administrador", app.Configuration["Semilla:ClaveAdmin"]!, RolUsuario.Admin);
-    cuentas.Registrar("ana@reservas.local", "Ana Estudiante", app.Configuration["Semilla:ClaveEstudiante"]!, RolUsuario.Estudiante);
-    cuentas.Registrar("luis@reservas.local", "Luis Estudiante", app.Configuration["Semilla:ClaveEstudiante"]!, RolUsuario.Estudiante);
+    cuentas.Registrar("admin@reservas.local", "Administrador", claveAdmin, RolUsuario.Admin);
+    cuentas.Registrar("ana@reservas.local", "Ana Estudiante", claveEstudiante, RolUsuario.Estudiante);
+    cuentas.Registrar("luis@reservas.local", "Luis Estudiante", claveEstudiante, RolUsuario.Estudiante);
 }
 
 // Muestra los detalles de cualquier error para facilitar la depuración.

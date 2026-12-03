@@ -42,3 +42,9 @@
 - **Qué podría haber pasado:** Cualquier persona o sistema con acceso a la consola, archivos de log o herramientas de monitoreo obtendría las credenciales reales de los usuarios.
 - **Corrección:** Se eliminó el parámetro `{Clave}` del mensaje de `_logger.LogInformation(...)`, registrando únicamente el correo del intento.
 
+### 8. Credenciales quemadas en appsettings.json
+- **Dónde:** Reservas.Web/appsettings.json (líneas 9-12) y Reservas.Web/Program.cs (líneas 33-35)
+- **Qué estaba mal:** Las contraseñas de los usuarios semilla (Semilla:ClaveAdmin y Semilla:ClaveEstudiante) estaban escritas en texto plano en appsettings.json dentro del repositorio, contradiciendo las indicaciones de usar User Secrets, y Program.cs asumía su existencia con el operador !.
+- **Qué podría haber pasado:** Cualquier persona con acceso al repositorio obtenía las credenciales de administrador y estudiantes; además, al quitarlas sin validar, la aplicación fallaría con un error genérico al arrancar.
+- **Corrección:** Se eliminó la sección `Semilla` de `appsettings.json` y se agregó validación en `Program.cs` para exigir que `Semilla:ClaveAdmin` y `Semilla:ClaveEstudiante` estén configuradas por User Secrets o variables de entorno.
+
