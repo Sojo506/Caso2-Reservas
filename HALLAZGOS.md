@@ -48,3 +48,9 @@
 - **Qué podría haber pasado:** Cualquier persona con acceso al repositorio obtenía las credenciales de administrador y estudiantes; además, al quitarlas sin validar, la aplicación fallaría con un error genérico al arrancar.
 - **Corrección:** Se eliminó la sección `Semilla` de `appsettings.json` y se agregó validación en `Program.cs` para exigir que `Semilla:ClaveAdmin` y `Semilla:ClaveEstudiante` estén configuradas por User Secrets o variables de entorno.
 
+### 9. Hash de contraseñas inseguro con SHA-256 sin salt
+- **Dónde:** Reservas.Abstracciones/HasherClave.cs (líneas 9-15)
+- **Qué estaba mal:** Se usaba SHA-256 directo sin salt ni iteraciones (KDF) y se comparaban hashes con == en lugar de comparación en tiempo constante.
+- **Qué podría haber pasado:** Ante una filtración de hashes, las contraseñas se podrían descifrar rápidamente mediante tablas arcoíris o fuerza bruta, dos usuarios con la misma clave tendrían el mismo hash y la verificación sería susceptible a timing attacks.
+- **Corrección:** Se reemplazó por `Rfc2898DeriveBytes.Pbkdf2` (SHA-256, 100 000 iteraciones) con salt aleatorio de 16 bytes por contraseña y verificación con `CryptographicOperations.FixedTimeEquals`.
+
