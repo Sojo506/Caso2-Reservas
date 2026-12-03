@@ -24,3 +24,9 @@
 - **Qué podría haber pasado:** Un atacante podía crear reservas a nombre de otros usuarios o con estado/datos inválidos, además de romper la arquitectura en 4 capas.
 - **Corrección:** Se agregó `Crear(NuevaReservaDto, string)` a `IServicioReservas` y `ServicioReservas` asignando siempre el propietario desde la sesión y `Estado = EstadoReserva.Confirmada`; `ReservasController` y `Crear.cshtml` ahora usan `NuevaReservaVm`, validan `ModelState.IsValid` y solo dependen de `IServicioReservas`.
 
+### 5. Open Redirect en inicio de sesión
+- **Dónde:** Reservas.Web/Controllers/CuentaController.cs (líneas 54-55)
+- **Qué estaba mal:** Se redirigía directamente al valor de ReturnUrl sin validar si era una URL local de la aplicación.
+- **Qué podría haber pasado:** Un atacante podía construir un enlace de phishing con una URL externa en ReturnUrl para redirigir a la víctima a un sitio malicioso después de iniciar sesión.
+- **Corrección:** Se validó con `Url.IsLocalUrl(vm.ReturnUrl)` y se reemplazó `Redirect` por `LocalRedirect`.
+
